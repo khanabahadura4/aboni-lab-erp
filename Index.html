@@ -1,0 +1,1951 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aboni Textile Ltd — Lab ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --green:#34c6ad;
+  --green-dark:#279687;
+  --green-light:#e2f8f4;
+  --ink:#232b2c;
+  --slate:#5a6663;
+  --bg:#f2f5f0;
+  --card:#ffffff;
+  --border:#dde3d9;
+  --fail:#c0392b;
+  --fail-bg:#fdecea;
+  --pass:#2f7d32;
+  --pass-bg:#eaf6ea;
+  --gold:#b8862f;
+  --radius:10px;
+  --shadow:0 1px 2px rgba(35,43,44,.06), 0 4px 14px rgba(35,43,44,.05);
+  /* Standard navy — used only for the printed lab report, kept separate from the app's teal theme */
+  --rt-primary:#1f3a5f;
+  --rt-primary-dark:#152943;
+  --rt-primary-light:#eaf0f6;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Hind Siliguri','Inter',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+}
+#app{max-width:1180px;margin:0 auto;padding:0 18px 60px;}
+
+/* Top bar */
+.topbar{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 4px 14px;
+  border-bottom:2px solid var(--green);
+  margin-bottom:22px;
+  position:sticky;top:0;background:var(--bg);z-index:20;
+}
+.topbar img{height:40px;}
+.topbar .titles{flex:1;}
+.topbar h1{font-family:'Inter',sans-serif;font-size:17px;font-weight:800;margin:0;letter-spacing:.2px;color:var(--ink);}
+.topbar p{margin:1px 0 0;font-size:12.5px;color:var(--slate);}
+.topbar nav{display:flex;gap:6px;flex-wrap:wrap;}
+.topbar nav button{
+  border:1px solid var(--border);background:var(--card);color:var(--ink);
+  padding:7px 12px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600;
+  transition:.15s;
+}
+.topbar nav button:hover{border-color:var(--green);color:var(--green-dark);}
+.topbar nav button.active{background:var(--green);border-color:var(--green);color:#fff;}
+
+h2.page-title{font-size:19px;font-weight:800;margin:2px 0 4px;color:var(--ink);}
+p.page-sub{color:var(--slate);font-size:13px;margin:0 0 18px;}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;}
+.card + .card{margin-top:16px;}
+
+/* Home grid */
+.grid-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:22px;}
+.nav-tile{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 16px;cursor:pointer;text-align:left;box-shadow:var(--shadow);
+  transition:.15s;display:flex;flex-direction:column;gap:8px;
+}
+.nav-tile:hover{border-color:var(--green);transform:translateY(-2px);}
+.nav-tile .ic{width:34px;height:34px;border-radius:8px;background:var(--green-light);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.nav-tile b{font-size:14.5px;color:var(--ink);}
+.nav-tile span{font-size:12px;color:var(--slate);line-height:1.4;}
+
+/* Summary */
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px;}
+.stat{border:1px solid var(--border);border-radius:8px;padding:14px;background:#fbfcfa;}
+.stat .n{font-family:'Inter',sans-serif;font-size:26px;font-weight:800;color:var(--ink);}
+.stat .l{font-size:12px;color:var(--slate);margin-top:2px;}
+.stat.fail .n{color:var(--fail);}
+.stat.pass .n{color:var(--pass);}
+
+/* Upload box */
+.upload-box{border:2px dashed var(--border);border-radius:var(--radius);padding:18px;text-align:center;background:#fbfcfa;}
+.upload-box.small{padding:12px;}
+.upload-box input[type=file]{margin-top:8px;}
+.data-status{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--slate);flex-wrap:wrap;}
+.data-status b{color:var(--ink);}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;}
+.pill.ok{background:var(--pass-bg);color:var(--pass);}
+.pill.warn{background:#fff6e5;color:var(--gold);}
+
+/* Form elements */
+label{display:block;font-size:12.5px;color:var(--slate);margin-bottom:4px;font-weight:600;}
+input[type=text],input[type=number],input[type=date],select{
+  width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:7px;font-size:14px;
+  font-family:inherit;background:#fff;color:var(--ink);
+}
+input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px;}
+.btn{
+  background:var(--green);color:#fff;border:none;padding:10px 18px;border-radius:8px;
+  font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;
+}
+.btn:hover{background:var(--green-dark);}
+.btn.secondary{background:#fff;color:var(--green-dark);border:1px solid var(--green);}
+.btn.secondary:hover{background:var(--green-light);}
+.btn.ghost{background:transparent;color:var(--slate);border:1px solid var(--border);}
+.btn.danger{background:var(--fail);}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;}
+.row > *{flex:1;min-width:140px;}
+
+/* Table */
+table.data-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:14px;}
+table.data-table th{background:var(--green-light);color:var(--green-dark);text-align:left;padding:8px 10px;border:1px solid var(--border);font-size:12px;position:sticky;top:64px;}
+table.data-table td{padding:7px 10px;border:1px solid var(--border);}
+table.data-table tr:nth-child(even){background:#fafbf8;}
+.table-wrap{overflow-x:auto;max-height:520px;overflow-y:auto;border-radius:8px;}
+.badge{padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;}
+.badge.fail{background:var(--fail-bg);color:var(--fail);}
+.badge.pass{background:var(--pass-bg);color:var(--pass);}
+
+/* Requirement cards */
+.buyer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:14px;}
+.buyer-card{border:1px solid var(--border);border-radius:9px;padding:14px;background:#fbfcfa;}
+.buyer-card b{display:block;font-size:14px;margin-bottom:8px;}
+.buyer-card .actions{display:flex;gap:8px;margin-top:8px;}
+
+/* Report preview — professional letterhead-style lab report */
+.report-page-frame{position:relative;margin:0 auto;overflow:hidden;box-shadow:0 2px 4px rgba(20,35,28,.08),0 14px 34px rgba(20,35,28,.14);border-radius:3px;}
+#reportTemplate{
+  position:absolute;top:0;left:0;transform-origin:top left;
+  width:794px;background:#fff;padding:0 0 28px;font-family:'Inter','Hind Siliguri',Arial,sans-serif;color:#20302c;
+}
+#reportTemplate .rt-body{padding:34px 42px 0;position:relative;z-index:1;}
+#reportTemplate .rt-head{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--rt-primary);padding-bottom:14px;margin-bottom:4px;}
+#reportTemplate .rt-head img{height:52px;flex:none;}
+#reportTemplate .rt-head .rt-titles{flex:1;text-align:center;}
+#reportTemplate .rt-head h1{font-size:22px;margin:0;letter-spacing:.5px;font-weight:800;color:#16221e;}
+#reportTemplate .rt-head .rt-sub1{font-size:11px;font-weight:700;letter-spacing:3px;color:var(--rt-primary-dark);margin-top:4px;text-transform:uppercase;}
+#reportTemplate .rt-meta{flex:none;width:150px;text-align:right;font-size:10.5px;color:#5a6663;line-height:1.5;white-space:nowrap;}
+#reportTemplate .rt-meta b{display:block;color:#20302c;font-size:11.5px;white-space:nowrap;}
+#reportTemplate .sample-badge{
+  display:inline-block;margin-top:6px;text-align:center;font-size:10px;font-weight:800;letter-spacing:1.5px;
+  color:#a15c00;background:#fff3cd;border:1px solid #eecb7a;border-radius:20px;padding:3px 10px;
+}
+#reportTemplate .rt-title{
+  font-size:12.5px;font-weight:800;text-align:center;letter-spacing:2.5px;text-transform:uppercase;
+  margin:16px 0 16px;color:#fff;background:var(--rt-primary-dark);padding:7px;border-radius:5px;
+}
+#reportTemplate table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;}
+#reportTemplate td,#reportTemplate th{border:1px solid #d7ddd3;padding:7px 10px;}
+#reportTemplate .info-table{border-radius:4px;overflow:hidden;}
+#reportTemplate .info-table td:nth-child(odd){background:#f4f8f2;font-weight:700;width:15%;color:#3d4a45;}
+#reportTemplate .test-table th{background:var(--rt-primary);color:#fff;font-weight:700;text-align:center;letter-spacing:.3px;border-color:var(--rt-primary-dark);}
+#reportTemplate .test-table td.grp{font-weight:700;background:#f7f8fa;}
+#reportTemplate .test-table tr:nth-child(even) td{background:#fafbfc;}
+#reportTemplate .status-pill{
+  display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:1.2px;padding:3px 14px;border-radius:16px;
+}
+#reportTemplate .status-pill.pass{color:#1d5c20;background:#e2f4e2;border:1px solid #bfe4bf;}
+#reportTemplate .status-pill.fail{color:#96271b;background:#fde6e3;border:1px solid #f4bcb4;}
+#reportTemplate .status-pill.seedata{color:#3d4a45;background:#eef1ec;border:1px solid #d7ddd3;}
+#reportTemplate .status-select{
+  font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:.8px;padding:3px 10px;border-radius:16px;
+  cursor:pointer;
+}
+#reportTemplate .status-select.pass{color:#1d5c20;background:#e2f4e2;border:1px solid #bfe4bf;}
+#reportTemplate .status-select.fail{color:#96271b;background:#fde6e3;border:1px solid #f4bcb4;}
+#reportTemplate .status-select.seedata{color:#3d4a45;background:#eef1ec;border:1px solid #d7ddd3;}
+#reportTemplate .sign{display:flex;justify-content:space-between;margin-top:42px;padding:0 6px;}
+#reportTemplate .sign div{text-align:center;width:190px;}
+#reportTemplate .sign img{height:50px;display:block;margin:0 auto 4px;}
+#reportTemplate .sign .line{border-top:1.5px solid #3d4a45;padding-top:5px;font-size:11px;font-weight:700;color:#3d4a45;}
+#reportTemplate .rt-footer{
+  margin-top:24px;padding-top:10px;border-top:1px solid #e5e9e2;font-size:9.5px;color:#8b968f;
+  text-align:center;letter-spacing:.3px;
+}
+#reportPreviewWrap{padding:10px;background:#e9ece6;border-radius:8px;}
+
+.msg{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:10px;}
+.msg.err{background:var(--fail-bg);color:var(--fail);}
+.msg.ok{background:var(--pass-bg);color:var(--pass);}
+.msg.info{background:#eef3fb;color:#2b5a8a;}
+
+.checkbox-row{display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid var(--border);font-size:13px;}
+.checkbox-row:hover{background:#fafbf8;}
+
+.footer-note{font-size:11.5px;color:#8b968f;text-align:center;margin-top:30px;}
+
+/* Report page: left = search/entry, right = live preview */
+.report-layout{display:grid;grid-template-columns:330px 1fr;gap:16px;align-items:start;}
+@media(max-width:900px){.report-layout{grid-template-columns:1fr;}}
+.report-search-card{position:sticky;top:78px;}
+.report-search-btn{width:100%;margin-top:10px;}
+.report-preview-card{min-width:0;}
+.report-preview-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:-20px -20px 12px;padding:14px 20px;border-bottom:1px solid var(--border);
+  background:var(--card);border-radius:var(--radius) var(--radius) 0 0;
+}
+.report-preview-head b{font-size:14.5px;color:var(--ink);}
+.report-preview-scroll{overflow:auto;max-height:85vh;padding:18px;background:#e9ece6;border-radius:8px;display:flex;justify-content:center;}
+.report-empty{padding:40px 20px;text-align:center;color:var(--slate);font-size:13.5px;}
+.report-empty .ic{font-size:30px;margin-bottom:8px;}
+
+/* Report number suggestion dropdown */
+.suggest-box{
+  position:absolute;top:100%;left:0;right:0;margin-top:2px;
+  background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:var(--shadow);
+  max-height:300px;overflow-y:auto;z-index:30;display:none;
+}
+.suggest-box.show{display:block;}
+.suggest-item{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;}
+.suggest-item:last-child{border-bottom:none;}
+.suggest-item:hover{background:var(--green-light);}
+.suggest-item .sr-left{display:flex;flex-direction:column;gap:1px;}
+.suggest-item .sr-batch{color:var(--slate);font-size:11px;}
+.suggest-item .sr-buyer{color:var(--slate);font-size:11.5px;white-space:nowrap;text-align:right;}
+.suggest-box .sr-group-label{padding:5px 12px 3px;font-size:10.5px;font-weight:700;color:var(--green-dark);text-transform:uppercase;letter-spacing:.4px;background:var(--green-light);}
+
+/* Report number up/down stepper */
+.stepper-col{display:flex;flex-direction:column;gap:2px;}
+.step-btn{padding:2px 8px !important;font-size:10px !important;line-height:1.2;min-width:30px;flex:none !important;}
+
+/* Manually-editable result cells inside the report preview */
+.editable-cell{border-radius:3px;}
+#reportTemplate.rt-unlocked .editable-cell{cursor:text;}
+#reportTemplate.rt-unlocked .editable-cell:hover{background:#fff8e1;}
+#reportTemplate.rt-unlocked .editable-cell:focus{background:#fff3cd;outline:1px dashed var(--gold);outline-offset:-1px;}
+.highlight-cell{background:#fff5a3 !important;}
+.edit-hint{font-size:11.5px;color:var(--slate);margin:6px 2px 0;}
+
+/* Password-gated edit lock button + modal */
+.lock-btn{display:inline-flex;align-items:center;gap:6px;}
+.lock-btn.unlocked{background:var(--pass-bg);color:var(--pass);border-color:var(--pass);}
+.pw-modal-overlay{
+  position:fixed;inset:0;background:rgba(20,30,28,.45);z-index:100;
+  display:flex;align-items:center;justify-content:center;
+}
+.pw-modal{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;width:280px;}
+.pw-modal h3{margin:0 0 6px;font-size:15px;color:var(--ink);}
+.pw-modal p{margin:0 0 12px;font-size:12.5px;color:var(--slate);}
+.pw-modal input[type=password]{width:100%;text-align:center;letter-spacing:4px;font-size:16px;}
+.pw-modal .pw-err{color:var(--fail);font-size:12px;margin-top:6px;min-height:16px;}
+.pw-modal .pw-actions{display:flex;gap:8px;margin-top:14px;}
+.pw-modal .pw-actions .btn{flex:1;}
+
+/* ===== Commercial (Shrinkage) Report — data table + hidden print template ===== */
+.com-table-wrap{overflow:auto;max-height:65vh;border-radius:8px;border:1px solid var(--border);}
+table.com-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10.8px;}
+table.com-table thead th{background:var(--green-light);color:var(--green-dark);padding:5px 3px;border:1px solid var(--border);position:sticky;top:0;font-size:9.8px;line-height:1.2;z-index:2;word-break:break-word;}
+table.com-table td{padding:2px 3px;border:1px solid var(--border);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+table.com-table td.left{text-align:left;}
+table.com-table tr:nth-child(even){background:#fafbf8;}
+table.com-table td.fail-cell{background:var(--fail-bg);color:var(--fail);font-weight:700;}
+table.com-table input[type=text]{width:100%;min-width:0;border:1px solid transparent;background:transparent;font-size:10.8px;text-align:center;padding:2px 1px;border-radius:3px;font-family:inherit;}
+table.com-table input[type=text]:focus{border-color:var(--green);background:#fff8e1;outline:none;}
+table.com-table input[type=checkbox]{cursor:pointer;}
+
+/* Print template — built off-screen at generate time, never shown inline */
+.com-hidden-gen{position:fixed;left:-10000px;top:0;z-index:-1;}
+#comTemplate{width:1123px;background:#fff;padding:26px 30px;font-family:'Inter','Hind Siliguri',Arial,sans-serif;color:#20302c;}
+#comTemplate .ct-head{display:flex;align-items:center;gap:14px;border-bottom:3px solid var(--rt-primary);padding-bottom:10px;margin-bottom:2px;}
+#comTemplate .ct-head img{height:48px;flex:none;}
+#comTemplate .ct-head .ct-titles{flex:1;text-align:center;}
+#comTemplate .ct-head h1{font-size:21px;margin:0;letter-spacing:.5px;font-weight:800;color:#16221e;}
+#comTemplate .ct-head .ct-sub1{font-size:10.5px;font-weight:700;color:var(--rt-primary-dark);margin-top:2px;}
+#comTemplate .ct-head .ct-sub2{font-size:10px;color:#5a6663;margin-top:1px;}
+#comTemplate .ct-head .ct-date{flex:none;width:150px;text-align:right;font-size:11.5px;color:#20302c;font-weight:700;white-space:nowrap;}
+#comTemplate .ct-title{font-size:14px;font-weight:800;text-align:center;letter-spacing:1px;margin:12px 0 10px;color:#16221e;text-decoration:underline;}
+#comTemplate table.ct-table{width:100%;border-collapse:collapse;font-size:10.6px;}
+#comTemplate table.ct-table th,#comTemplate table.ct-table td{border:1px solid #b9c2c9;padding:4px 5px;text-align:center;}
+#comTemplate table.ct-table thead th{background:var(--rt-primary);color:#fff;font-weight:700;font-size:10px;}
+#comTemplate table.ct-table td.ct-left{text-align:left;}
+#comTemplate table.ct-table tbody tr:nth-child(even) td{background:#f6f8fa;}
+#comTemplate table.ct-table td.ct-fail{background:#c0392b !important;color:#ffffff !important;font-weight:800;}
+#comTemplate table.ct-table td.ct-subc-row{background:var(--rt-primary-light);font-weight:800;letter-spacing:2px;text-transform:uppercase;font-size:10.5px;color:var(--rt-primary-dark);text-align:center;}
+#comTemplate .ct-sign{display:flex;justify-content:space-between;margin-top:46px;padding:0 30px;}
+#comTemplate .ct-sign div{text-align:center;width:220px;border-top:1.5px solid #3d4a45;padding-top:6px;font-size:11px;font-weight:700;color:#3d4a45;}
+#comTemplate .ct-footer{margin-top:20px;padding-top:8px;border-top:1px solid #e5e9e2;font-size:9px;color:#8b968f;text-align:center;}
+
+@media(max-width:720px){
+  .topbar{flex-wrap:wrap;}
+  .topbar nav{width:100%;order:3;}
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ===================== CONSTANTS =====================
+const LOGO_SRC = "data:image/jpeg;base64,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";
+const SIG_SRC = "data:image/png;base64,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";
+const SIG2_SRC = "data:image/png;base64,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";
+const CHUNK_SIZE = 1200;
+const COMPANY_NAME = "ABONI TEXTILE LTD";
+
+const state = {
+  lots: [],          // all merged lot records
+  metaLoaded: false,
+  buyers: [],         // requirement buyer list [{name,slug,uploadedAt}]
+  view: 'home',
+  lastUpdated: null,
+  sourceFileName: null,
+  sheetSyncing: false,   // true while a Google Sheet sync is in-flight
+  sheetSyncError: null,  // last sync error message, if any
+};
+
+// ===================== STORAGE HELPERS (IndexedDB) =====================
+// This app is meant to be hosted on its own (GitHub Pages, your own web
+// server, etc.) rather than run inside claude.ai, so persistence uses the
+// browser's own IndexedDB — not Anthropic's Artifact storage API. Data is
+// saved locally in whichever browser/device opens this page; it does not
+// sync between devices on its own. The `shared` parameter is kept only so
+// the calling code below didn't need to change — there's no multi-user
+// backend here, so it's ignored.
+const IDB_NAME = 'aboni_lab_erp';
+const IDB_STORE = 'kv';
+let _idbOpenPromise = null;
+function openIDB(){
+  if(_idbOpenPromise) return _idbOpenPromise;
+  _idbOpenPromise = new Promise((resolve, reject)=>{
+    if(!('indexedDB' in window)){ reject(new Error('IndexedDB not available in this browser/context')); return; }
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = ()=>{ req.result.createObjectStore(IDB_STORE); };
+    req.onsuccess = ()=> resolve(req.result);
+    req.onerror = ()=> reject(req.error);
+  });
+  return _idbOpenPromise;
+}
+async function storageGet(key, shared=false){
+  try{
+    const db = await openIDB();
+    return await new Promise((resolve, reject)=>{
+      const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      req.onsuccess = ()=> resolve(req.result===undefined ? null : req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }catch(e){ return null; }
+}
+async function storageSet(key, value, shared=false){
+  try{
+    const db = await openIDB();
+    await new Promise((resolve, reject)=>{
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(value, key);
+      tx.oncomplete = ()=> resolve();
+      tx.onerror = ()=> reject(tx.error);
+    });
+    return true;
+  }catch(e){ console.error('storage set fail', key, e); return false; }
+}
+async function storageDelete(key, shared=false){
+  try{
+    const db = await openIDB();
+    await new Promise((resolve, reject)=>{
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(key);
+      tx.oncomplete = ()=> resolve();
+      tx.onerror = ()=> reject(tx.error);
+    });
+  }catch(e){}
+}
+async function storageList(prefix, shared=false){
+  try{
+    const db = await openIDB();
+    return await new Promise((resolve, reject)=>{
+      const store = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE);
+      const keys = [];
+      const req = store.openCursor();
+      req.onsuccess = (e)=>{
+        const cursor = e.target.result;
+        if(cursor){
+          if(!prefix || String(cursor.key).startsWith(prefix)) keys.push(cursor.key);
+          cursor.continue();
+        } else resolve(keys);
+      };
+      req.onerror = ()=> reject(req.error);
+    });
+  }catch(e){ return []; }
+}
+
+// ===================== FIELD / PERCENT HELPERS =====================
+function toPct(v){
+  if(v===null||v===undefined||v==='') return null;
+  const n = Number(v);
+  if(isNaN(n)) return null;
+  return Math.round(n*1000)/10; // *100 then round to 1 decimal
+}
+function fmtPct(v){ return (v===null||v===undefined) ? '' : v.toFixed(1)+'%'; }
+function fmt1(v){ if(v===null||v===undefined||v==='') return ''; const n=Number(v); return isNaN(n)?v:n.toFixed(1); }
+function excelDateToISO(v){
+  if(v===null||v===undefined||v==='') return null;
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  if(typeof v === 'number'){
+    // excel serial date
+    const d = new Date(Math.round((v-25569)*86400*1000));
+    return d.toISOString().slice(0,10);
+  }
+  // try parse string
+  const d = new Date(v);
+  if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
+  return null;
+}
+function slugify(s){
+  return String(s).trim().toLowerCase().replace(/[^a-z0-9\u0980-\u09FF]+/g,'-').replace(/^-+|-+$/g,'');
+}
+// Builds a safe file name from freeform parts (keeps spaces, strips characters
+// that are illegal in Windows/Mac file names).
+function safeFileName(parts, ext){
+  const joined = parts.filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+  const cleaned = joined.replace(/[\\/:*?"<>|]/g,'-');
+  return `${cleaned || 'Report'}.${ext}`;
+}
+function isFail(lot){
+  const L = lot.length, W = lot.width, T = lot.twisting;
+  const dimFail = (L!==null && (L>5||L<-5)) || (W!==null && (W>5||W<-5));
+  const twFail = (T!==null && T>5);
+  return dimFail || twFail;
+}
+
+// ===================== SHEET PARSERS =====================
+function findHeaderRow(rows, mustHave, maxScan){
+  maxScan = maxScan || 10;
+  for(let r=0;r<Math.min(maxScan, rows.length);r++){
+    const row = rows[r]||[];
+    const joined = row.map(c=>String(c||'').toLowerCase()).join('|');
+    if(mustHave.every(k=>joined.includes(k))) return r;
+  }
+  return -1;
+}
+
+function parseAllBulkFabric(rows){
+  const hdr = findHeaderRow(rows, ['date','report']);
+  if(hdr<0) return [];
+  const out = [];
+  for(let r=hdr+1;r<rows.length;r++){
+    const row = rows[r]; if(!row) continue;
+    const reportNo = row[2];
+    if(reportNo===undefined||reportNo===null||String(reportNo).trim()==='') continue;
+    out.push({
+      sheet:'All Bulk Fabric', priority:1,
+      reportNo:String(reportNo).trim(), date:excelDateToISO(row[0]), shift:row[1]||'',
+      buyer:row[3]||'', orderNo:row[4]||'', batchNo:row[5]||'', roll:row[6]||'',
+      colour:row[7]||'', fabType:row[8]||'', rGSM:row[9]??null, fGSM:row[10]??null,
+      reqDia:row[12]??null, finDia:row[13]??null, drying:row[14]||'',
+      length:toPct(row[15]), width:toPct(row[16]), twisting:toPct(row[17]),
+      qty:row[18]??null, composition:row[19]||'', colU:row[20]??'',
+      ph:row[22]??null,
+      rubDry:row[23]??'', rubWet:row[24]??'',
+      washSta:row[25]??'', washCC:row[26]??'', washCS:row[27]??'',
+      waterSta:row[28]??'', waterCC:row[29]??'', waterCS:row[30]??'',
+      perspAcidSta:row[31]??'', perspAcidCC:row[32]??'', perspAcidCS:row[33]??'',
+      perspAlkSta:row[34]??'', perspAlkCC:row[35]??'', perspAlkCS:row[36]??'',
+      salivaSta:row[37]??'', salivaCC:row[38]??'', salivaCS:row[39]??'',
+      phenolic:row[40]??'', remarks:row[43]??'',
+    });
+  }
+  return out;
+}
+
+function parseSample(rows){
+  const hdr = findHeaderRow(rows, ['date','report']);
+  if(hdr<0) return [];
+  const out=[];
+  for(let r=hdr+1;r<rows.length;r++){
+    const row=rows[r]; if(!row) continue;
+    const reportNo=row[2];
+    if(reportNo===undefined||reportNo===null||String(reportNo).trim()==='') continue;
+    out.push({
+      sheet:'Sample', priority:2,
+      reportNo:String(reportNo).trim(), date:excelDateToISO(row[0]), shift:row[1]||'',
+      buyer:row[3]||'', orderNo:row[4]||'', batchNo:row[5]||'', roll:'',
+      colour:row[7]||'', fabType:row[8]||'', rGSM:row[9]??null, fGSM:row[10]??null,
+      reqDia:row[12]??null, finDia:row[13]??null, drying:row[14]||'',
+      length:toPct(row[15]), width:toPct(row[16]), twisting:toPct(row[17]),
+      qty:row[18]??null, composition:row[19]||'', colU:row[20]??'',
+      ph:null, rubDry:'',rubWet:'',washSta:'',washCC:'',washCS:'',waterSta:'',waterCC:'',waterCS:'',
+      perspAcidSta:'',perspAcidCC:'',perspAcidCS:'',perspAlkSta:'',perspAlkCC:'',perspAlkCS:'',
+      salivaSta:'',salivaCC:'',salivaCS:'',phenolic:'',remarks:'',
+    });
+  }
+  return out;
+}
+
+function parseBuyerSheet(rows, buyerLabel, priority){
+  // Two-row header (group + sub). Fixed column layout confirmed from source file.
+  const hdr = findHeaderRow(rows, ['date','report']);
+  if(hdr<0) return [];
+  const out=[];
+  for(let r=hdr+2;r<rows.length;r++){
+    const row=rows[r]; if(!row) continue;
+    const reportNo=row[2];
+    if(reportNo===undefined||reportNo===null||String(reportNo).trim()==='') continue;
+    out.push({
+      sheet:'Bulk ('+buyerLabel+')', priority: priority,
+      reportNo:String(reportNo).trim(), date:excelDateToISO(row[0]), shift:row[1]||'',
+      buyer:row[3]||buyerLabel, orderNo:row[4]||'', batchNo:row[5]||'', roll:row[6]||'',
+      colour:row[7]||'', fabType:row[8]||'', rGSM:row[9]??null, fGSM:row[10]??null,
+      reqDia:row[11]??null, finDia:row[12]??null, drying:row[13]||'',
+      length:toPct(row[14]), width:toPct(row[15]), twisting:toPct(row[16]),
+      qty:row[18]??null, composition:'', colU:'',
+      ph:row[19]??null,
+      rubDry:row[20]??'', rubWet:row[21]??'',
+      washSta:row[22]??'', washCC:'', washCS:'',
+      waterSta:row[23]??'', waterCC:'', waterCS:'',
+      perspAcidSta:row[24]??'', perspAcidCC:'', perspAcidCS:'',
+      perspAlkSta:row[25]??'', perspAlkCC:'', perspAlkCS:'',
+      salivaSta:row[26]??'', salivaCC:'', salivaCS:'',
+      phenolic:row[27]??'', remarks:row[29]??'',
+    });
+  }
+  return out;
+}
+
+const SHEET_PARSERS = {
+  'All Bulk Fabric': (rows)=>parseAllBulkFabric(rows),
+  'Sample': (rows)=>parseSample(rows),
+  'Bulk (Tesco)': (rows)=>parseBuyerSheet(rows,'Tesco',3),
+  'Bulk (H&M)': (rows)=>parseBuyerSheet(rows,'H&M',3),
+};
+
+// Dedupe by reportNo (keep highest priority = lowest priority number),
+// compute fail flag, sort by date. Shared by both the Excel-upload path
+// and the Google Sheet live-sync path so the two always behave the same.
+function mergeLotRecords(all){
+  const map = new Map();
+  all.forEach(rec=>{
+    const key = rec.reportNo;
+    const existing = map.get(key);
+    if(!existing || rec.priority < existing.priority) map.set(key, rec);
+  });
+  const merged = Array.from(map.values());
+  merged.forEach(l=>{ l.fail = isFail(l); });
+  merged.sort((a,b)=> (a.date||'').localeCompare(b.date||''));
+  return merged;
+}
+
+function parseWorkbook(wb){
+  let all = [];
+  Object.keys(SHEET_PARSERS).forEach(name=>{
+    if(wb.SheetNames.includes(name)){
+      const ws = wb.Sheets[name];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+      const recs = SHEET_PARSERS[name](rows);
+      all = all.concat(recs);
+    }
+  });
+  return mergeLotRecords(all);
+}
+
+// ===================== GOOGLE SHEET LIVE SYNC =====================
+// The app is permanently wired to this one Google Sheet — no link needs to
+// be entered by the user. The sheet must be shared as "Anyone with the
+// link can view", and its tabs must be named exactly like the Excel file
+// this app was originally built around: "All Bulk Fabric", "Sample",
+// "Bulk (Tesco)", "Bulk (H&M)".
+const GOOGLE_SHEET_ID = '1mmLa7MZiSjQewB6RWf9WLHnvnoP2shtw';
+const GOOGLE_SHEET_VIEW_URL = `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/edit`;
+
+function gvizCsvUrl(sheetName){
+  return `https://docs.google.com/spreadsheets/d/${GOOGLE_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
+}
+
+// Public Google Sheet CSV endpoints don't send CORS headers for every
+// origin, so a plain fetch() can fail depending on where this app is
+// hosted. Try direct first, then fall back to a few public CORS proxies
+// before giving up. NOTE: this only has any chance of working when the
+// page is served over http(s):// from a real host (e.g. GitHub Pages) —
+// browsers block both fetch() and IndexedDB in unpredictable ways for
+// pages opened directly as a local file:// double-click.
+async function fetchCsvWithFallback(url){
+  const attempts = [
+    url,
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?url=' + encodeURIComponent(url),
+    'https://thingproxy.freeboard.io/fetch/' + url,
+  ];
+  let lastErr;
+  for(const u of attempts){
+    try{
+      const res = await fetch(u, {cache:'no-store'});
+      if(!res.ok) throw new Error('HTTP '+res.status);
+      const text = await res.text();
+      if(!text || /^\s*<(!doctype|html)/i.test(text)) throw new Error('not accessible — check the sheet is shared as "Anyone with the link can view"');
+      return text;
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('could not be reached');
+}
+
+async function fetchSheetRows(sheetName){
+  const csv = await fetchCsvWithFallback(gvizCsvUrl(sheetName));
+  const wb = XLSX.read(csv, {type:'string', raw:true});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+}
+
+// Pulls every recognized tab from the linked Google Sheet, merges them the
+// same way an uploaded Excel file would be, and saves the result. Tabs
+// that fail to fetch are skipped (not fatal) as long as at least one
+// tab succeeded, so a temporary hiccup on one tab doesn't blank the app.
+async function syncFromGoogleSheet(){
+  state.sheetSyncing = true;
+  const names = Object.keys(SHEET_PARSERS);
+  let all = [];
+  const errors = [];
+  for(const name of names){
+    try{
+      const rows = await fetchSheetRows(name);
+      all = all.concat(SHEET_PARSERS[name](rows));
+    }catch(e){
+      errors.push(`${name}: ${e.message}`);
+    }
+  }
+  state.sheetSyncing = false;
+  if(!all.length){
+    state.sheetSyncError = errors.length ? errors.join(' · ') : 'No data found in the linked Google Sheet.';
+    return {ok:false, error: state.sheetSyncError};
+  }
+  const merged = mergeLotRecords(all);
+  const meta = await saveLotsToStorage(merged, 'Google Sheet (live sync)');
+  state.lots = merged;
+  state.lastUpdated = meta.updatedAt;
+  state.sourceFileName = meta.fileName;
+  state.sheetSyncError = errors.length ? `Synced, but some tabs failed: ${errors.join(' · ')}` : null;
+  return {ok:true, count: merged.length, partial: errors.length>0};
+}
+
+// ===================== PERSISTENCE: LOTS =====================
+async function saveLotsToStorage(lots, fileName){
+  const chunks = [];
+  for(let i=0;i<lots.length;i+=CHUNK_SIZE){
+    chunks.push(lots.slice(i, i+CHUNK_SIZE));
+  }
+  // clear old chunks first
+  const oldKeys = await storageList('lots:chunk:', false);
+  for(const k of oldKeys){ await storageDelete(k, false); }
+  for(let i=0;i<chunks.length;i++){
+    await storageSet('lots:chunk:'+i, JSON.stringify(chunks[i]), false);
+  }
+  const meta = {count: lots.length, chunkCount: chunks.length, updatedAt: new Date().toISOString(), fileName: fileName||''};
+  await storageSet('lots:meta', JSON.stringify(meta), false);
+  return meta;
+}
+
+async function loadLotsFromStorage(){
+  const metaRaw = await storageGet('lots:meta', false);
+  if(!metaRaw) return null;
+  let meta;
+  try{ meta = JSON.parse(metaRaw); }catch(e){ return null; }
+  let lots = [];
+  for(let i=0;i<meta.chunkCount;i++){
+    const raw = await storageGet('lots:chunk:'+i, false);
+    if(raw){
+      try{ lots = lots.concat(JSON.parse(raw)); }catch(e){}
+    }
+  }
+  state.lastUpdated = meta.updatedAt;
+  state.sourceFileName = meta.fileName;
+  return lots;
+}
+
+// ===================== PERSISTENCE: REQUIREMENT PDFs =====================
+async function loadBuyerList(){
+  const raw = await storageGet('requirements:list', false);
+  if(!raw) return [];
+  try{ return JSON.parse(raw); }catch(e){ return []; }
+}
+async function saveBuyerList(list){
+  await storageSet('requirements:list', JSON.stringify(list), false);
+}
+async function addRequirementPDF(buyerName, base64, fileName){
+  const slug = slugify(buyerName);
+  const ok = await storageSet('requirements:pdf:'+slug, base64, false);
+  if(!ok) return {ok:false, error:'File could not be saved (it may be too large).'};
+  const list = await loadBuyerList();
+  const idx = list.findIndex(b=>b.slug===slug);
+  const entry = {name:buyerName, slug, fileName:fileName||'', uploadedAt:new Date().toISOString()};
+  if(idx>=0) list[idx]=entry; else list.push(entry);
+  await saveBuyerList(list);
+  return {ok:true, list};
+}
+async function deleteRequirementPDF(slug){
+  await storageDelete('requirements:pdf:'+slug, false);
+  const list = await loadBuyerList();
+  const next = list.filter(b=>b.slug!==slug);
+  await saveBuyerList(next);
+  return next;
+}
+async function getRequirementPDF(slug){
+  return await storageGet('requirements:pdf:'+slug, false);
+}
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r = new FileReader();
+    r.onload = ()=> resolve(r.result.split(',')[1]);
+    r.onerror = ()=> reject(new Error('read failed'));
+    r.readAsDataURL(file);
+  });
+}
+function base64ToBlobUrl(b64, mime){
+  mime = mime || 'application/pdf';
+  const byteChars = atob(b64);
+  const byteNumbers = new Array(byteChars.length);
+  for(let i=0;i<byteChars.length;i++) byteNumbers[i]=byteChars.charCodeAt(i);
+  const byteArray = new Uint8Array(byteNumbers);
+  const blob = new Blob([byteArray], {type:mime});
+  return URL.createObjectURL(blob);
+}
+
+// ===================== REPORT TEMPLATE (matches Report.pdf layout) =====================
+function isBlankVal(v){ return v===''||v===null||v===undefined; }
+
+// Dimensional Stability to Washing: Length/Width out of ±5% and Twisting over +5%
+// get a yellow highlight so out-of-spec results stand out at a glance.
+function dimensionalStabilityRows(lot){
+  const label = 'Dimensional Stability to Washing';
+  const rows = [
+    ['Length', lot.length],
+    ['Width', lot.width],
+    ['Twisting', lot.twisting],
+  ].filter(r=>!isBlankVal(r[1]));
+  if(!rows.length) return '';
+  let html='';
+  rows.forEach((sr,i)=>{
+    const [name, val] = sr;
+    const n = Number(val);
+    const outOfSpec = name==='Twisting' ? (!isNaN(n) && n>5) : (!isNaN(n) && (n>5 || n<-5));
+    html += '<tr>';
+    if(i===0) html += `<td class="grp" rowspan="${rows.length}">${label}</td>`;
+    html += `<td>${name}</td><td colspan="2" class="editable-cell${outOfSpec?' highlight-cell':''}" contenteditable="false" style="text-align:center;font-weight:bold;">${fmtPct(val)}</td>`;
+    if(i===0) html += `<td rowspan="${rows.length}" class="editable-cell" contenteditable="false"></td>`;
+    html += '</tr>';
+  });
+  return html;
+}
+
+function grpRows(label, subrows){
+  // subrows: [[testName, value], ...]
+  // Any subrow whose result is blank is dropped from the report entirely.
+  // If nothing remains, the whole test (label + rows) is dropped.
+  const visible = subrows.filter(sr=>!isBlankVal(sr[1]));
+  if(!visible.length) return '';
+  let html='';
+  visible.forEach((sr,i)=>{
+    html += '<tr>';
+    if(i===0) html += `<td class="grp" rowspan="${visible.length}">${label}</td>`;
+    html += `<td>${sr[0]}</td><td colspan="2" class="editable-cell" contenteditable="false" style="text-align:center;font-weight:bold;">${sr[1]}</td>`;
+    if(i===0) html += `<td rowspan="${visible.length}" class="editable-cell" contenteditable="false"></td>`;
+    html += '</tr>';
+  });
+  return html;
+}
+
+// Colour Fastness groups with a single result column (Washing / Water / Saliva).
+// Each has 3 potential results: Colour Staining, Colour Change, Cross Staining.
+// If Colour Staining ("ST") is blank, the whole test is dropped from the report.
+// Colour Change follows the normal blank-hide rule.
+// Cross Staining is never dropped — if blank, it is shown as "N/A".
+function grpRowsCF(label, staVal, ccVal, csVal){
+  if(isBlankVal(staVal)) return '';
+  const rows = [['Color Staining', staVal]];
+  if(!isBlankVal(ccVal)) rows.push(['Color Change', ccVal]);
+  rows.push(['Cross Staning', isBlankVal(csVal) ? 'N/A' : csVal]);
+  let html='';
+  rows.forEach((sr,i)=>{
+    html += '<tr>';
+    if(i===0) html += `<td class="grp" rowspan="${rows.length}">${label}</td>`;
+    html += `<td>${sr[0]}</td><td colspan="2" class="editable-cell" contenteditable="false" style="text-align:center;font-weight:bold;">${sr[1]}</td>`;
+    if(i===0) html += `<td rowspan="${rows.length}" class="editable-cell" contenteditable="false"></td>`;
+    html += '</tr>';
+  });
+  return html;
+}
+
+// Colour Fastness to Perspiration has two side-by-side sub-results (Acid / Alkaline),
+// each with the same 3 potential results as above. The whole test is only dropped
+// when BOTH Acid and Alkaline Colour Staining are blank; Cross Staining (either side)
+// shows "N/A" when blank instead of being dropped.
+function grpRowsPersp(label, acidSta, alkSta, acidCC, alkCC, acidCS, alkCS){
+  if(isBlankVal(acidSta) && isBlankVal(alkSta)) return '';
+  const dataRows = [['Color Staining', isBlankVal(acidSta)?'':acidSta, isBlankVal(alkSta)?'':alkSta]];
+  if(!(isBlankVal(acidCC) && isBlankVal(alkCC))){
+    dataRows.push(['Color Change', isBlankVal(acidCC)?'':acidCC, isBlankVal(alkCC)?'':alkCC]);
+  }
+  dataRows.push(['Cross Staning', isBlankVal(acidCS)?'N/A':acidCS, isBlankVal(alkCS)?'N/A':alkCS]);
+  const totalRows = dataRows.length + 1;
+  let html = `<tr><td class="grp" rowspan="${totalRows}">${label}</td><td></td><td style="text-align:center;font-weight:bold;">Acid</td><td style="text-align:center;font-weight:bold;">Alkaline</td><td rowspan="${totalRows}" class="editable-cell" contenteditable="false"></td></tr>`;
+  dataRows.forEach(r=>{
+    html += `<tr><td>${r[0]}</td><td class="editable-cell" contenteditable="false" style="text-align:center;">${r[1]}</td><td class="editable-cell" contenteditable="false" style="text-align:center;">${r[2]}</td></tr>`;
+  });
+  return html;
+}
+
+function computeStatus(lot){
+  if(lot.length===null && lot.width===null && lot.twisting===null) return {text:'See Data', color:'#333'};
+  return lot.fail ? {text:'FAIL', color:'#c0392b'} : {text:'PASS', color:'#2f7d32'};
+}
+
+function buildReportTemplateHTML(lot){
+  const status = computeStatus(lot);
+  const testRows =
+    dimensionalStabilityRows(lot) +
+    grpRowsCF('Color Fastness to Washing', lot.washSta, lot.washCC, lot.washCS) +
+    grpRows('Color Fastness to Rubbing', [
+      ['DRY', lot.rubDry],
+      ['WET', lot.rubWet],
+    ]) +
+    grpRowsCF('Color Fastness to Water', lot.waterSta, lot.waterCC, lot.waterCS) +
+    grpRowsPersp('Color Fastness to Perspiration', lot.perspAcidSta, lot.perspAlkSta, lot.perspAcidCC, lot.perspAlkCC, lot.perspAcidCS, lot.perspAlkCS) +
+    grpRowsCF('Color Fastness to Saliva (GB/T 18886)', lot.salivaSta, lot.salivaCC, lot.salivaCS) +
+    grpRows('Color Fastness to Phenolic Yellowing', [['Color Change', lot.phenolic]]) +
+    grpRows('Fabric Weight', [['GSM', lot.fGSM ?? '']]) +
+    grpRows('pH Value', [['', fmt1(lot.ph)]]);
+
+  const isSample = lot.sheet === 'Sample';
+  const statusClass = status.text==='PASS' ? 'pass' : (status.text==='FAIL' ? 'fail' : '');
+  const genDate = new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+
+  return `
+  <div class="report-page-frame" id="reportPageFrame">
+    <div id="reportTemplate">
+      <div class="rt-body">
+        <div class="rt-head">
+          <img src="${LOGO_SRC}">
+          <div class="rt-titles">
+            <h1>${COMPANY_NAME}</h1>
+            <div class="rt-sub1">Testing Laboratory</div>
+          </div>
+          <div class="rt-meta">
+            <b>Report No.</b>${lot.reportNo||''}
+            ${isSample ? '<div class="sample-badge">SAMPLE</div>' : ''}
+          </div>
+        </div>
+        <div class="rt-title">Lab Test Report</div>
+        <table class="info-table">
+          <tr><td>Buyer :</td><td>${lot.buyer||''}</td><td>Date :</td><td>${lot.date||''}</td><td rowspan="1">&#9632; ${isSample ? 'Sample' : 'Bulk'}</td></tr>
+          <tr><td>Order No :</td><td>${lot.orderNo||''}</td><td>GSM :</td><td>${lot.rGSM??''}</td><td>Req. Dia: ${lot.reqDia??''}</td></tr>
+          <tr><td>Batch :</td><td>${lot.batchNo||''}</td><td>Quantity :</td><td>${lot.qty??''} KG</td><td>Finish Dia: ${lot.finDia??''}</td></tr>
+          <tr><td>Colour :</td><td>${lot.colour||''}</td><td>Fabric type :</td><td>${lot.fabType||''}</td><td>Dry: ${lot.drying||''}</td></tr>
+          <tr><td>Report No :</td><td>${lot.reportNo||''}</td><td>Compositon:</td><td>${lot.composition||''}</td><td>${lot.colU??''}</td></tr>
+        </table>
+        <table class="test-table">
+          <tr><th style="width:26%;">TEST NAME</th><th style="width:16%;">SPEC.</th><th colspan="2" style="width:34%;">TEST RESULT</th><th>Requirements</th></tr>
+          ${testRows}
+        </table>
+        <table class="info-table" style="margin-top:0;">
+          <tr><td style="width:18%;white-space:nowrap;">APPEARANCE:</td><td colspan="4" class="editable-cell" contenteditable="false">After wash appearance is satisfactory</td></tr>
+          <tr><td style="width:18%;white-space:nowrap;">OVERALL STATUS:</td><td colspan="4">
+            <select class="status-select ${statusClass||'seedata'}" onchange="onStatusChange(this)">
+              <option value="See Data" ${status.text==='See Data'?'selected':''}>See Data</option>
+              <option value="PASS" ${status.text==='PASS'?'selected':''}>PASS</option>
+              <option value="FAIL" ${status.text==='FAIL'?'selected':''}>FAIL</option>
+            </select>
+          </td></tr>
+        </table>
+        <div class="sign">
+          <div><img src="${SIG_SRC}"><div class="line">Prepared by</div></div>
+          <div style="height:46px;"></div>
+          <div><img src="${SIG2_SRC}"><div class="line">Checked by</div></div>
+        </div>
+        <div class="rt-footer">This is a computer-generated lab test report &nbsp;•&nbsp; ${COMPANY_NAME} (A Concern of Babylon Group) &nbsp;•&nbsp; Generated: ${genDate}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Scales #reportTemplate down (never up) so the full A4 page fits the preview
+// panel without horizontal scrolling or cropping.
+function fitReportPreview(){
+  const frame = document.getElementById('reportPageFrame');
+  const tmpl = document.getElementById('reportTemplate');
+  const wrap = document.getElementById('reportPreviewWrap');
+  if(!frame || !tmpl || !wrap) return;
+  const natW = 794;
+  const natH = tmpl.offsetHeight;
+  const availW = Math.max(240, wrap.clientWidth - 36);
+  const scale = Math.min(1, availW / natW);
+  tmpl.style.transform = `scale(${scale})`;
+  frame.style.width = Math.round(natW * scale) + 'px';
+  frame.style.height = Math.round(natH * scale) + 'px';
+}
+let reportResizeHandler = null;
+
+// Called when the user manually overrides OVERALL STATUS via the dropdown.
+// Keeps the pill color in sync with the choice.
+function onStatusChange(sel){
+  const v = sel.value;
+  const cls = v==='PASS' ? 'pass' : (v==='FAIL' ? 'fail' : 'seedata');
+  sel.className = 'status-select ' + cls;
+}
+
+// html2canvas renders native <select> boxes poorly, so swap it for a plain
+// pill span right before capture and restore it right after.
+function swapStatusSelectForExport(node){
+  const sel = node.querySelector('select.status-select');
+  if(!sel) return ()=>{};
+  const v = sel.value;
+  const cls = v==='PASS' ? 'pass' : (v==='FAIL' ? 'fail' : 'seedata');
+  const span = document.createElement('span');
+  span.className = `status-pill ${cls}`;
+  span.textContent = v;
+  sel.insertAdjacentElement('afterend', span);
+  sel.style.display = 'none';
+  return ()=>{ span.remove(); sel.style.display = ''; };
+}
+
+async function exportNodeToPDF(nodeId, filename){
+  const node = document.getElementById(nodeId);
+  const frame = node.parentElement && node.parentElement.classList.contains('report-page-frame') ? node.parentElement : null;
+  let saved = null;
+  if(frame){
+    saved = {t:node.style.transform, p:node.style.position, fw:frame.style.width, fh:frame.style.height, fo:frame.style.overflow};
+    node.style.transform = 'none';
+    node.style.position = 'static';
+    frame.style.width = 'auto';
+    frame.style.height = 'auto';
+    frame.style.overflow = 'visible';
+  }
+  const restoreStatus = swapStatusSelectForExport(node);
+  const canvas = await html2canvas(node, {scale:2, useCORS:true, backgroundColor:'#ffffff'});
+  restoreStatus();
+  if(frame && saved){
+    node.style.transform = saved.t;
+    node.style.position = saved.p;
+    frame.style.width = saved.fw;
+    frame.style.height = saved.fh;
+    frame.style.overflow = saved.fo;
+  }
+  const imgData = canvas.toDataURL('image/jpeg', 0.82);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('p','mm','a4',{compress:true});
+  const pageW = 210, pageH = 297;
+  const imgW = pageW;
+  const imgH = canvas.height * imgW / canvas.width;
+  let heightLeft = imgH, position = 0;
+  pdf.addImage(imgData,'JPEG',0,position,imgW,Math.min(imgH,pageH));
+  heightLeft -= pageH;
+  while(heightLeft > 0){
+    position = heightLeft - imgH;
+    pdf.addPage();
+    pdf.addImage(imgData,'JPEG',0,position,imgW,imgH);
+    heightLeft -= pageH;
+  }
+  pdf.save(filename);
+}
+
+function exportTableToPDF(title, columns, rows, filename){
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('l','mm','a4');
+  pdf.setFontSize(13);
+  pdf.text(title, 14, 14);
+  pdf.autoTable({
+    head:[columns],
+    body:rows,
+    startY:20,
+    styles:{fontSize:8, cellPadding:2},
+    headStyles:{fillColor:[52,198,173]},
+    margin:{left:10,right:10},
+  });
+  pdf.save(filename);
+}
+
+// ===================== SHELL =====================
+const NAV_ITEMS = [
+  {id:'home', label:'Home'},
+  {id:'report', label:'Report'},
+  {id:'analysis', label:'Analysis'},
+  {id:'fail', label:'Fail Report'},
+  {id:'requirement', label:'Requirement'},
+  {id:'commercial', label:'Commercial Report'},
+  {id:'about', label:'About'},
+];
+
+function renderShell(){
+  const fileWarning = (location.protocol === 'file:') ? `
+    <div class="msg err" style="border-radius:0;margin:0;">
+      ⚠️ This page was opened directly as a local file. Google Sheet sync and saved data both need it to be served from a real web address (e.g. GitHub Pages) — open it that way instead of double-clicking the file.
+    </div>` : '';
+  document.getElementById('app').innerHTML = `
+    ${fileWarning}
+    <div class="topbar">
+      <img src="${LOGO_SRC}" alt="Babylon">
+      <div class="titles">
+        <h1>${COMPANY_NAME} — Testing Laboratory ERP</h1>
+        <p>Lot-wise test data, reports &amp; analysis</p>
+      </div>
+      <nav id="navBar"></nav>
+    </div>
+    <div id="main"></div>
+    <div class="footer-note">Aboni Textile Ltd (A Concern of Babylon Group) — Internal Lab ERP</div>
+  `;
+  renderNav();
+}
+function renderNav(){
+  const nav = document.getElementById('navBar');
+  nav.innerHTML = NAV_ITEMS.map(n=>`<button data-nav="${n.id}" class="${state.view===n.id?'active':''}">${n.label}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>{
+    b.addEventListener('click', ()=> setView(b.dataset.nav));
+  });
+}
+function setView(v){
+  state.view = v;
+  renderNav();
+  renderView();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function renderView(){
+  const main = document.getElementById('main');
+  if(!state.lots.length && v_needsData(state.view)){
+    main.innerHTML = noDataBlock();
+    attachUploadHandlers();
+    return;
+  }
+  if(state.view==='home') return renderHome();
+  if(state.view==='report') return renderReportView();
+  if(state.view==='analysis') return renderAnalysisView();
+  if(state.view==='fail') return renderFailView();
+  if(state.view==='requirement') return renderRequirementView();
+  if(state.view==='commercial') return renderCommercialView();
+  if(state.view==='about') return renderAboutView();
+}
+function v_needsData(v){ return ['report','analysis','fail','commercial'].includes(v); }
+
+function renderAboutView(){
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h2 class="page-title">About</h2>
+    <p class="page-sub">Details about this ERP system and its creator.</p>
+    <div class="card">
+      <h2 class="page-title" style="font-size:15px;">${COMPANY_NAME} — Testing Laboratory ERP</h2>
+      <p class="page-sub">An internal lab management system for ${COMPANY_NAME} (A Concern of Babylon Group) — lot-wise test data, PDF report generation, fail analysis and buyer requirement management.</p>
+    </div>
+    <div class="card" style="margin-top:14px;">
+      <h2 class="page-title" style="font-size:15px;">Developed By</h2>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--ink);">
+        <div><b>Md Ruknuzzaman</b></div>
+        <div>BSc in Textile Engineering</div>
+        <div>Mobile: 01647710985</div>
+      </div>
+    </div>
+  `;
+}
+
+function noDataBlock(){
+  if(state.sheetSyncing){
+    return `
+    <div class="card">
+      <h2 class="page-title">Connecting to Google Sheet…</h2>
+      <p class="page-sub">Fetching lot-wise test data from the linked ${COMPANY_NAME} Google Sheet. This only takes a moment.</p>
+    </div>`;
+  }
+  const err = state.sheetSyncError;
+  return `
+  <div class="card">
+    <h2 class="page-title">${err ? 'Could Not Reach the Google Sheet' : 'No Data Yet'}</h2>
+    <p class="page-sub">
+      ${err
+        ? `This app is connected by default to the ${COMPANY_NAME} Google Sheet, but the sync failed: ${err}. Make sure the sheet is shared as "Anyone with the link can view", then retry — or upload the Excel file manually below.`
+        : `This app is connected by default to the ${COMPANY_NAME} Google Sheet. Click below to sync it in, or upload an Excel file manually.`}
+    </p>
+    <div class="row" style="margin-bottom:14px;">
+      <button class="btn" id="retrySheetSyncBtn" type="button">🔄 Sync from Google Sheet</button>
+      <a class="btn ghost" href="${GOOGLE_SHEET_VIEW_URL}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;">Open Sheet ↗</a>
+    </div>
+    <div id="sheetSyncMsg"></div>
+    <div class="upload-box" style="margin-top:14px;">
+      <div>📊 Or select an Excel file manually</div>
+      <input type="file" id="fileInputMain" accept=".xlsx,.xls,.xlsm">
+      <div id="uploadMsg"></div>
+    </div>
+  </div>`;
+}
+
+function attachUploadHandlers(){
+  const inp = document.getElementById('fileInputMain') || document.getElementById('fileInputHome');
+  if(inp) inp.addEventListener('change', handleFileUpload);
+  const retryBtn = document.getElementById('retrySheetSyncBtn');
+  if(retryBtn) retryBtn.addEventListener('click', handleSheetSyncClick);
+  const homeSyncBtn = document.getElementById('sheetSyncBtnHome');
+  if(homeSyncBtn) homeSyncBtn.addEventListener('click', handleSheetSyncClick);
+}
+
+// Manual "sync now" trigger — used both by the no-data screen's retry
+// button and by the Home page's "Sync Google Sheet" button.
+async function handleSheetSyncClick(){
+  const msgEl = document.getElementById('sheetSyncMsg') || document.getElementById('uploadMsgHome');
+  if(msgEl) msgEl.innerHTML = `<div class="msg info">Connecting to Google Sheet…</div>`;
+  const result = await syncFromGoogleSheet();
+  if(result.ok){
+    if(msgEl) msgEl.innerHTML = `<div class="msg ok">✓ ${result.count} lots synced from Google Sheet${result.partial? ' (some tabs skipped — see console)':''}.</div>`;
+    setTimeout(()=> setView(state.view), 500);
+  } else {
+    if(msgEl) msgEl.innerHTML = `<div class="msg err">Sync failed: ${result.error}</div>`;
+  }
+}
+
+async function handleFileUpload(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const msgId = document.getElementById('uploadMsg') ? 'uploadMsg' : 'uploadMsgHome';
+  const msgEl = document.getElementById(msgId);
+  if(msgEl) msgEl.innerHTML = `<div class="msg info">Processing file... please wait (large files may take a moment)</div>`;
+  try{
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array', cellDates:true});
+    const lots = parseWorkbook(wb);
+    if(!lots.length){
+      if(msgEl) msgEl.innerHTML = `<div class="msg err">No recognized sheet (All Bulk Fabric / Sample / Bulk (Tesco) / Bulk (H&M)) found, or the data is empty. Please check the sheet names in the Excel file.</div>`;
+      return;
+    }
+    const meta = await saveLotsToStorage(lots, file.name);
+    state.lots = lots;
+    state.lastUpdated = meta.updatedAt;
+    state.sourceFileName = meta.fileName;
+    if(msgEl) msgEl.innerHTML = `<div class="msg ok">✓ ${lots.length} lots loaded and saved.</div>`;
+    setTimeout(()=>{ setView(state.view==='home'?'home':state.view); }, 500);
+  }catch(err){
+    console.error(err);
+    if(msgEl) msgEl.innerHTML = `<div class="msg err">Failed to read the Excel file: ${err.message}</div>`;
+  }
+}
+
+// ===================== HOME =====================
+function renderHome(){
+  const main = document.getElementById('main');
+  const today = new Date().toISOString().slice(0,10);
+  const todayLots = state.lots.filter(l=>l.date===today);
+  const todayFail = todayLots.filter(l=>l.fail);
+  let latestDate = null;
+  state.lots.forEach(l=>{ if(l.date && (!latestDate || l.date>latestDate)) latestDate=l.date; });
+  const latestLots = latestDate ? state.lots.filter(l=>l.date===latestDate) : [];
+  const latestFail = latestLots.filter(l=>l.fail);
+
+  main.innerHTML = `
+    <div class="card" style="margin-bottom:18px;">
+      <div class="data-status">
+        <span class="pill ${state.lots.length?'ok':'warn'}">${state.lots.length? 'Data Loaded' : 'No Data'}</span>
+        <span><b>${state.lots.length}</b> lots</span>
+        ${state.sourceFileName?`<span>Source: <b>${state.sourceFileName}</b></span>`:''}
+        ${state.lastUpdated?`<span>Last Updated: <b>${new Date(state.lastUpdated).toLocaleString('en-GB')}</b></span>`:''}
+        <span style="flex:1"></span>
+        <button class="btn secondary" id="sheetSyncBtnHome" type="button">${state.sheetSyncing?'Syncing…':'🔄 Sync Google Sheet'}</button>
+        <label style="margin:0;"><span class="btn ghost" style="display:inline-block;">Upload Excel</span>
+          <input type="file" id="fileInputHome" accept=".xlsx,.xls,.xlsm" style="display:none;">
+        </label>
+      </div>
+      ${state.sheetSyncError?`<div class="msg err" style="margin-top:8px;">${state.sheetSyncError}</div>`:''}
+      <div id="uploadMsgHome"></div>
+    </div>
+
+    <div class="grid-home">
+      <button class="nav-tile" data-nav="report"><div class="ic">📄</div><b>Report</b><span>Generate a PDF test report using the report number</span></button>
+      <button class="nav-tile" data-nav="analysis"><div class="ic">📈</div><b>Analysis</b><span>Pass/Fail trends &amp; buyer-wise summary</span></button>
+      <button class="nav-tile" data-nav="fail"><div class="ic">⚠️</div><b>Fail Report</b><span>List of lots that failed shrinkage/twisting</span></button>
+      <button class="nav-tile" data-nav="requirement"><div class="ic">📁</div><b>Requirement</b><span>Buyer-wise requirement PDFs</span></button>
+      <button class="nav-tile" data-nav="commercial"><div class="ic">🧾</div><b>Commercial Report</b><span>Tick lots to generate a commercial report</span></button>
+    </div>
+
+    <div class="card">
+      <h2 class="page-title">Today's Summary ${today===latestDate?'':'(no data for today)'}</h2>
+      <p class="page-sub">Date: ${today}</p>
+      <div class="summary-grid">
+        <div class="stat"><div class="n">${todayLots.length}</div><div class="l">Total Lots</div></div>
+        <div class="stat pass"><div class="n">${todayLots.length-todayFail.length}</div><div class="l">Pass</div></div>
+        <div class="stat fail"><div class="n">${todayFail.length}</div><div class="l">Fail</div></div>
+        <div class="stat"><div class="n">${todayLots.length? Math.round((todayLots.length-todayFail.length)/todayLots.length*100)+'%':'—'}</div><div class="l">Pass Rate</div></div>
+      </div>
+      ${ (latestDate && latestDate!==today) ? `
+      <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
+        <h2 class="page-title" style="font-size:15px;">Latest Data Date: ${latestDate}</h2>
+        <div class="summary-grid">
+          <div class="stat"><div class="n">${latestLots.length}</div><div class="l">Total Lots</div></div>
+          <div class="stat pass"><div class="n">${latestLots.length-latestFail.length}</div><div class="l">Pass</div></div>
+          <div class="stat fail"><div class="n">${latestFail.length}</div><div class="l">Fail</div></div>
+          <div class="stat"><div class="n">${latestLots.length? Math.round((latestLots.length-latestFail.length)/latestLots.length*100)+'%':'—'}</div><div class="l">Pass Rate</div></div>
+        </div>
+      </div>` : ''}
+    </div>
+  `;
+  main.querySelectorAll('.nav-tile').forEach(b=> b.addEventListener('click', ()=>setView(b.dataset.nav)));
+  attachUploadHandlers();
+}
+
+// ===================== REPORT VIEW =====================
+let reportSuggestOutsideHandler = null;
+const REPORT_EMPTY_HTML = `<div class="report-empty"><div class="ic">📄</div>Enter a report number to search — the preview will appear here.</div>`;
+
+function renderReportView(){
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h2 class="page-title">Generate Report</h2>
+    <p class="page-sub">Enter a report number OR a batch number to generate the lab test report (PDF format). Suggestions appear as you type; if a batch number matches more than one report, all of them are listed with their dates so you can pick the right one. The arrow buttons beside it step the report number up or down by one.</p>
+    <div class="report-layout">
+      <div class="card report-search-card">
+        <label>Report Number / Batch Number</label>
+        <div style="position:relative;">
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="reportNoInput" autocomplete="off" placeholder="e.g. 9787, 01012601 or a batch number">
+            <div class="stepper-col">
+              <button type="button" class="btn ghost step-btn" id="reportNoUpBtn" title="Increase by one">▲</button>
+              <button type="button" class="btn ghost step-btn" id="reportNoDownBtn" title="Decrease by one">▼</button>
+            </div>
+          </div>
+          <div id="reportSuggestBox" class="suggest-box"></div>
+        </div>
+        <button class="btn report-search-btn" id="searchReportBtn">Search</button>
+        <div id="reportResultMsg"></div>
+        <p class="edit-hint">Test results are locked by default. Use the 🔒 Edit button on the preview to unlock editing with a password.</p>
+      </div>
+      <div class="card report-preview-card">
+        <div class="report-preview-head">
+          <b>Report Preview</b>
+          <div style="display:flex;gap:8px;">
+            <button class="btn ghost lock-btn" id="editLockBtn" disabled>🔒 Edit</button>
+            <button class="btn" id="downloadReportBtn" disabled>⬇ Download PDF</button>
+          </div>
+        </div>
+        <div id="reportPreviewWrap" class="report-preview-scroll">${REPORT_EMPTY_HTML}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('searchReportBtn').addEventListener('click', doReportSearch);
+  document.getElementById('editLockBtn').addEventListener('click', openEditPasswordModal);
+
+  const input = document.getElementById('reportNoInput');
+  input.addEventListener('keydown', (e)=>{
+    if(e.key==='Enter'){ hideReportSuggestBox(); doReportSearch(); }
+    else if(e.key==='Escape'){ hideReportSuggestBox(); }
+  });
+  input.addEventListener('input', ()=> renderReportSuggestions(input.value));
+  input.addEventListener('focus', ()=> renderReportSuggestions(input.value));
+
+  document.getElementById('reportNoUpBtn').addEventListener('click', ()=> stepReportNoAndSearch(1));
+  document.getElementById('reportNoDownBtn').addEventListener('click', ()=> stepReportNoAndSearch(-1));
+
+  // avoid stacking duplicate document-level listeners across re-renders
+  if(reportSuggestOutsideHandler) document.removeEventListener('click', reportSuggestOutsideHandler);
+  reportSuggestOutsideHandler = (e)=>{
+    const box = document.getElementById('reportSuggestBox');
+    const inp = document.getElementById('reportNoInput');
+    if(!box || !inp) return;
+    if(!box.contains(e.target) && e.target!==inp) hideReportSuggestBox();
+  };
+  document.addEventListener('click', reportSuggestOutsideHandler);
+
+  if(reportResizeHandler) window.removeEventListener('resize', reportResizeHandler);
+  reportResizeHandler = ()=> fitReportPreview();
+  window.addEventListener('resize', reportResizeHandler);
+}
+
+function hideReportSuggestBox(){
+  const box = document.getElementById('reportSuggestBox');
+  if(box){ box.classList.remove('show'); box.innerHTML=''; }
+}
+
+function renderReportSuggestions(query){
+  const box = document.getElementById('reportSuggestBox');
+  if(!box) return;
+  const q = (query||'').trim().toLowerCase();
+  if(!q){ hideReportSuggestBox(); return; }
+  const seen = new Set();
+  const byDateDesc = (a,b)=> String(b.date||'').localeCompare(String(a.date||''));
+
+  // Report-number matches (substring), capped so the list stays short.
+  const reportMatches = [];
+  for(const l of state.lots){
+    const rn = String(l.reportNo||'');
+    if(rn.toLowerCase().includes(q) && !seen.has(rn)){
+      seen.add(rn);
+      reportMatches.push(l);
+    }
+  }
+  reportMatches.sort(byDateDesc);
+  const cappedReport = reportMatches.slice(0, 8);
+
+  // Batch-number matches — every lot sharing a matching batch is shown (not capped),
+  // with its date, so lots with the same batch on different dates can be told apart.
+  const batchMatches = [];
+  for(const l of state.lots){
+    const bn = String(l.batchNo||'');
+    const rn = String(l.reportNo||'');
+    if(bn && bn.toLowerCase().includes(q) && !seen.has(rn)){
+      seen.add(rn);
+      batchMatches.push(l);
+    }
+  }
+  batchMatches.sort(byDateDesc);
+
+  if(!cappedReport.length && !batchMatches.length){ hideReportSuggestBox(); return; }
+
+  const renderItem = (l)=> `<div class="suggest-item" data-report="${l.reportNo}">
+      <span class="sr-left">${l.reportNo}<span class="sr-batch">Batch ${l.batchNo||'—'}</span></span>
+      <span class="sr-buyer">${l.buyer||''}${l.date?(' · '+l.date):''}</span>
+    </div>`;
+
+  let html = '';
+  if(cappedReport.length){
+    html += `<div class="sr-group-label">Report No.</div>` + cappedReport.map(renderItem).join('');
+  }
+  if(batchMatches.length){
+    html += `<div class="sr-group-label">Batch No. (${batchMatches.length} match${batchMatches.length>1?'es':''})</div>` + batchMatches.map(renderItem).join('');
+  }
+  box.innerHTML = html;
+  box.classList.add('show');
+  box.querySelectorAll('.suggest-item').forEach(item=>{
+    item.addEventListener('click', ()=>{
+      document.getElementById('reportNoInput').value = item.dataset.report;
+      hideReportSuggestBox();
+      doReportSearch();
+    });
+  });
+}
+
+// Steps a report number up/down by 1 while preserving leading-zero formatting,
+// e.g. "01012601" -> "01012602", "9787" -> "9788".
+function stepReportNo(currentVal, delta){
+  if(!currentVal) return currentVal;
+  const wholeNumeric = currentVal.match(/^(\d+)$/);
+  const digits = wholeNumeric ? wholeNumeric[1] : (currentVal.match(/^(.*?)(\d+)$/) || [])[2];
+  if(!digits) return currentVal;
+  const prefix = wholeNumeric ? '' : currentVal.slice(0, currentVal.length - digits.length);
+  const len = digits.length;
+  let n = parseInt(digits, 10) + delta;
+  if(n < 0) n = 0;
+  let s = String(n);
+  if(s.length < len) s = s.padStart(len, '0');
+  return prefix + s;
+}
+
+function stepReportNoAndSearch(delta){
+  const input = document.getElementById('reportNoInput');
+  const next = stepReportNo(input.value.trim(), delta);
+  input.value = next;
+  hideReportSuggestBox();
+  doReportSearch();
+}
+
+function doReportSearch(){
+  hideReportSuggestBox();
+  const val = document.getElementById('reportNoInput').value.trim();
+  const msgEl = document.getElementById('reportResultMsg');
+  const previewWrap = document.getElementById('reportPreviewWrap');
+  const dlBtn = document.getElementById('downloadReportBtn');
+  const lockBtn = document.getElementById('editLockBtn');
+  if(!val){ msgEl.innerHTML = `<div class="msg err">Please enter a report number or batch number.</div>`; previewWrap.innerHTML = REPORT_EMPTY_HTML; dlBtn.disabled = true; dlBtn.onclick = null; lockBtn.disabled = true; setLockBtnState(false); return; }
+
+  let lot = state.lots.find(l=> String(l.reportNo||'').toLowerCase() === val.toLowerCase());
+
+  // Not a report number — try matching by batch number instead.
+  if(!lot){
+    const batchMatches = state.lots.filter(l=> String(l.batchNo||'').toLowerCase() === val.toLowerCase());
+    if(batchMatches.length===1){
+      lot = batchMatches[0];
+    } else if(batchMatches.length>1){
+      msgEl.innerHTML = `<div class="msg err">${batchMatches.length} reports found for batch "${val}" — pick the one you need (shown with its date) from the suggestions below.</div>`;
+      previewWrap.innerHTML = REPORT_EMPTY_HTML; dlBtn.disabled = true; dlBtn.onclick = null; lockBtn.disabled = true; setLockBtnState(false);
+      renderReportSuggestions(val);
+      return;
+    }
+  }
+
+  if(!lot){ msgEl.innerHTML = `<div class="msg err">No report or batch found for "${val}".</div>`; previewWrap.innerHTML = REPORT_EMPTY_HTML; dlBtn.disabled = true; dlBtn.onclick = null; lockBtn.disabled = true; setLockBtnState(false); return; }
+  msgEl.innerHTML = `<div class="msg ok">Lot found — ${lot.buyer} / Batch ${lot.batchNo} / Report ${lot.reportNo}</div>`;
+  previewWrap.innerHTML = buildReportTemplateHTML(lot);
+  fitReportPreview();
+  dlBtn.disabled = false;
+  dlBtn.onclick = ()=> exportNodeToPDF('reportTemplate', safeFileName([lot.batchNo, lot.buyer, lot.orderNo, lot.colour], 'pdf'));
+  lockBtn.disabled = false;
+  setLockBtnState(false); // every freshly loaded report starts locked
+}
+
+// ===================== EDIT PASSWORD LOCK =====================
+const REPORT_EDIT_PASSWORD = '1357';
+
+function setLockBtnState(unlocked){
+  const lockBtn = document.getElementById('editLockBtn');
+  const tmpl = document.getElementById('reportTemplate');
+  if(!lockBtn) return;
+  lockBtn.textContent = unlocked ? '🔓 Unlocked' : '🔒 Edit';
+  lockBtn.classList.toggle('unlocked', unlocked);
+  if(tmpl){
+    tmpl.classList.toggle('rt-unlocked', unlocked);
+    tmpl.querySelectorAll('.editable-cell').forEach(el=> el.setAttribute('contenteditable', unlocked ? 'true' : 'false'));
+  }
+}
+
+function openEditPasswordModal(){
+  if(document.getElementById('pwModalOverlay')) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'pw-modal-overlay';
+  overlay.id = 'pwModalOverlay';
+  overlay.innerHTML = `
+    <div class="pw-modal">
+      <h3>Enter Password</h3>
+      <p>Enter the password to unlock editing of this report's test results.</p>
+      <input type="password" id="pwModalInput" inputmode="numeric" maxlength="12" autocomplete="off">
+      <div class="pw-err" id="pwModalErr"></div>
+      <div class="pw-actions">
+        <button class="btn secondary" id="pwModalCancel">Cancel</button>
+        <button class="btn" id="pwModalOk">Unlock</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const input = document.getElementById('pwModalInput');
+  input.focus();
+  const close = ()=> overlay.remove();
+  const submit = ()=>{
+    if(input.value === REPORT_EDIT_PASSWORD){
+      setLockBtnState(true);
+      close();
+    } else {
+      document.getElementById('pwModalErr').textContent = 'Incorrect password.';
+      input.value = '';
+      input.focus();
+    }
+  };
+  document.getElementById('pwModalCancel').addEventListener('click', close);
+  document.getElementById('pwModalOk').addEventListener('click', submit);
+  input.addEventListener('keydown', (e)=>{ if(e.key==='Enter') submit(); else if(e.key==='Escape') close(); });
+  overlay.addEventListener('click', (e)=>{ if(e.target===overlay) close(); });
+}
+
+// ===================== FAIL REPORT VIEW =====================
+function renderFailView(){
+  const main = document.getElementById('main');
+  const buyers = [...new Set(state.lots.map(l=>l.buyer).filter(Boolean))].sort();
+  main.innerHTML = `
+    <h2 class="page-title">Fail Report</h2>
+    <p class="page-sub">A lot is marked as fail when shrinkage (length/width) is outside &plusmn;5% or twisting exceeds 5%.</p>
+    <div class="card">
+      <div class="row">
+        <div><label>From Date</label><input type="date" id="failFrom"></div>
+        <div><label>To Date</label><input type="date" id="failTo"></div>
+        <div><label>Buyer</label><select id="failBuyer"><option value="">All</option>${buyers.map(b=>`<option value="${b}">${b}</option>`).join('')}</select></div>
+        <div style="flex:0;"><button class="btn" id="failFilterBtn">Filter</button></div>
+        <div style="flex:0;"><button class="btn secondary" id="failExportBtn">Export PDF</button></div>
+      </div>
+      <div id="failCount" style="margin-top:10px;font-size:13px;color:var(--slate);"></div>
+      <div class="table-wrap"><table class="data-table" id="failTable"></table></div>
+    </div>
+  `;
+  document.getElementById('failFilterBtn').addEventListener('click', renderFailTable);
+  document.getElementById('failExportBtn').addEventListener('click', exportFailPDF);
+  renderFailTable();
+}
+function getFailFiltered(){
+  const from = document.getElementById('failFrom').value;
+  const to = document.getElementById('failTo').value;
+  const buyer = document.getElementById('failBuyer').value;
+  return state.lots.filter(l=>{
+    if(!l.fail) return false;
+    if(from && l.date && l.date<from) return false;
+    if(to && l.date && l.date>to) return false;
+    if(buyer && l.buyer!==buyer) return false;
+    return true;
+  });
+}
+function renderFailTable(){
+  const rows = getFailFiltered().slice().reverse().slice(0,500);
+  document.getElementById('failCount').textContent = `Total Fail: ${getFailFiltered().length} (showing up to 500)`;
+  const cols = ['Date','Report No','Buyer','Order No','Batch','Colour','Length%','Width%','Twisting%','Reason'];
+  const bodyRows = rows.map(l=>{
+    const reasons=[];
+    if(l.length!==null && (l.length>5||l.length<-5)) reasons.push('Length');
+    if(l.width!==null && (l.width>5||l.width<-5)) reasons.push('Width');
+    if(l.twisting!==null && l.twisting>5) reasons.push('Twisting');
+    return `<tr><td>${l.date||''}</td><td>${l.reportNo}</td><td>${l.buyer}</td><td>${l.orderNo}</td><td>${l.batchNo}</td><td>${l.colour}</td>
+      <td>${fmtPct(l.length)}</td><td>${fmtPct(l.width)}</td><td>${fmtPct(l.twisting)}</td>
+      <td><span class="badge fail">${reasons.join(', ')}</span></td></tr>`;
+  }).join('');
+  document.getElementById('failTable').innerHTML = `<tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${bodyRows || '<tr><td colspan="10" style="text-align:center;color:var(--slate);">No failing lots</td></tr>'}`;
+}
+function exportFailPDF(){
+  const rows = getFailFiltered();
+  const cols = ['Date','Report No','Buyer','Order No','Batch','Colour','Length%','Width%','Twisting%'];
+  const body = rows.map(l=>[l.date||'', l.reportNo, l.buyer, l.orderNo, l.batchNo, l.colour, fmtPct(l.length), fmtPct(l.width), fmtPct(l.twisting)]);
+  exportTableToPDF('Fail Report — Aboni Textile Ltd', cols, body, `Fail_Report_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+// ===================== ANALYSIS VIEW =====================
+let analysisChart = null;
+function renderAnalysisView(){
+  const main = document.getElementById('main');
+  const buyers = [...new Set(state.lots.map(l=>l.buyer).filter(Boolean))].sort();
+  main.innerHTML = `
+    <h2 class="page-title">Analysis</h2>
+    <p class="page-sub">Pass/Fail trends &amp; buyer-wise summary</p>
+    <div class="card">
+      <div class="row">
+        <div><label>From Date</label><input type="date" id="anFrom"></div>
+        <div><label>To Date</label><input type="date" id="anTo"></div>
+        <div><label>Buyer</label><select id="anBuyer"><option value="">All</option>${buyers.map(b=>`<option value="${b}">${b}</option>`).join('')}</select></div>
+        <div style="flex:0;"><button class="btn" id="anFilterBtn">Apply</button></div>
+      </div>
+    </div>
+    <div class="card" id="anStatsCard"></div>
+    <div class="card"><canvas id="anChart" height="90"></canvas></div>
+    <div class="card">
+      <h2 class="page-title" style="font-size:15px;">Buyer-wise Fail Summary</h2>
+      <div class="table-wrap"><table class="data-table" id="anBuyerTable"></table></div>
+    </div>
+  `;
+  document.getElementById('anFilterBtn').addEventListener('click', renderAnalysisData);
+  renderAnalysisData();
+}
+function renderAnalysisData(){
+  const from = document.getElementById('anFrom').value;
+  const to = document.getElementById('anTo').value;
+  const buyer = document.getElementById('anBuyer').value;
+  const filtered = state.lots.filter(l=>{
+    if(from && l.date && l.date<from) return false;
+    if(to && l.date && l.date>to) return false;
+    if(buyer && l.buyer!==buyer) return false;
+    return true;
+  });
+  const failCount = filtered.filter(l=>l.fail).length;
+  document.getElementById('anStatsCard').innerHTML = `
+    <div class="summary-grid">
+      <div class="stat"><div class="n">${filtered.length}</div><div class="l">Total Lots</div></div>
+      <div class="stat pass"><div class="n">${filtered.length-failCount}</div><div class="l">Pass</div></div>
+      <div class="stat fail"><div class="n">${failCount}</div><div class="l">Fail</div></div>
+      <div class="stat"><div class="n">${filtered.length? Math.round((filtered.length-failCount)/filtered.length*100)+'%':'—'}</div><div class="l">Pass Rate</div></div>
+    </div>`;
+
+  // daily aggregation, last 30 distinct dates
+  const byDate = new Map();
+  filtered.forEach(l=>{
+    if(!l.date) return;
+    if(!byDate.has(l.date)) byDate.set(l.date, {total:0, fail:0});
+    const d = byDate.get(l.date);
+    d.total++; if(l.fail) d.fail++;
+  });
+  const dates = Array.from(byDate.keys()).sort().slice(-30);
+  const totals = dates.map(d=>byDate.get(d).total);
+  const fails = dates.map(d=>byDate.get(d).fail);
+
+  const ctx = document.getElementById('anChart').getContext('2d');
+  if(analysisChart) analysisChart.destroy();
+  analysisChart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:dates, datasets:[
+      {label:'Total Lots', data:totals, backgroundColor:'#34c6ad'},
+      {label:'Fail', data:fails, backgroundColor:'#c0392b'},
+    ]},
+    options:{responsive:true, plugins:{legend:{position:'top'}}, scales:{x:{ticks:{maxRotation:60,minRotation:60,font:{size:9}}}}}
+  });
+
+  // buyer-wise fail summary
+  const byBuyer = new Map();
+  filtered.forEach(l=>{
+    const b = l.buyer||'(unknown)';
+    if(!byBuyer.has(b)) byBuyer.set(b, {total:0, fail:0});
+    const o = byBuyer.get(b);
+    o.total++; if(l.fail) o.fail++;
+  });
+  const rows = Array.from(byBuyer.entries()).sort((a,b)=>b[1].total-a[1].total);
+  document.getElementById('anBuyerTable').innerHTML = `
+    <tr><th>Buyer</th><th>Total Lots</th><th>Fail</th><th>Pass Rate</th></tr>
+    ${rows.map(([b,o])=>`<tr><td>${b}</td><td>${o.total}</td><td>${o.fail? `<span class="badge fail">${o.fail}</span>`:o.fail}</td><td>${Math.round((o.total-o.fail)/o.total*100)}%</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;">No data</td></tr>'}
+  `;
+}
+
+// ===================== REQUIREMENT VIEW =====================
+async function renderRequirementView(){
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h2 class="page-title">Requirement</h2>
+    <p class="page-sub">Upload and view buyer-wise requirement PDFs.</p>
+    <div class="card">
+      <h2 class="page-title" style="font-size:15px;">Add New Buyer Requirement</h2>
+      <div class="row">
+        <div><label>Buyer Name</label><input type="text" id="reqBuyerName" placeholder="e.g. H&M"></div>
+        <div><label>PDF File</label><input type="file" id="reqFileInput" accept="application/pdf"></div>
+        <div style="flex:0;"><button class="btn" id="reqSaveBtn">Save</button></div>
+      </div>
+      <div id="reqMsg"></div>
+    </div>
+    <div class="card">
+      <h2 class="page-title" style="font-size:15px;">Buyer List</h2>
+      <div class="buyer-grid" id="buyerGrid"><p class="page-sub">Loading...</p></div>
+    </div>
+  `;
+  document.getElementById('reqSaveBtn').addEventListener('click', handleAddRequirement);
+  await refreshBuyerGrid();
+}
+async function refreshBuyerGrid(){
+  const list = await loadBuyerList();
+  state.buyers = list;
+  const grid = document.getElementById('buyerGrid');
+  if(!list.length){ grid.innerHTML = `<p class="page-sub">No requirement PDFs have been added yet.</p>`; return; }
+  grid.innerHTML = list.map(b=>`
+    <div class="buyer-card">
+      <b>${b.name}</b>
+      <span style="font-size:11.5px;color:var(--slate);">${b.fileName||''}</span>
+      <div class="actions">
+        <button class="btn secondary" data-view="${b.slug}">View</button>
+        <button class="btn danger" data-del="${b.slug}">Delete</button>
+      </div>
+    </div>`).join('');
+  grid.querySelectorAll('[data-view]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const b64 = await getRequirementPDF(btn.dataset.view);
+      if(!b64){ alert('File not found'); return; }
+      const url = base64ToBlobUrl(b64,'application/pdf');
+      window.open(url, '_blank');
+    });
+  });
+  grid.querySelectorAll('[data-del]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(!confirm('Delete this requirement PDF?')) return;
+      const next = await deleteRequirementPDF(btn.dataset.del);
+      state.buyers = next;
+      refreshBuyerGrid();
+    });
+  });
+}
+async function handleAddRequirement(){
+  const name = document.getElementById('reqBuyerName').value.trim();
+  const fileInput = document.getElementById('reqFileInput');
+  const msgEl = document.getElementById('reqMsg');
+  const file = fileInput.files[0];
+  if(!name || !file){ msgEl.innerHTML = `<div class="msg err">Please provide both buyer name and PDF file.</div>`; return; }
+  msgEl.innerHTML = `<div class="msg info">Saving...</div>`;
+  try{
+    const b64 = await fileToBase64(file);
+    const res = await addRequirementPDF(name, b64, file.name);
+    if(!res.ok){ msgEl.innerHTML = `<div class="msg err">${res.error}</div>`; return; }
+    msgEl.innerHTML = `<div class="msg ok">✓ Added.</div>`;
+    document.getElementById('reqBuyerName').value='';
+    fileInput.value='';
+    refreshBuyerGrid();
+  }catch(err){
+    msgEl.innerHTML = `<div class="msg err">Error: ${err.message}</div>`;
+  }
+}
+
+// ===================== COMMERCIAL (SHRINKAGE) REPORT VIEW =====================
+// No on-screen document preview: the list itself shows every column (incl.
+// actual results). Tick rows, correct anything needed inline, then Generate
+// PDF builds the printed "Shrinkage Commercial Decision" sheet off-screen and
+// downloads it directly.
+let commercialSelected = new Map(); // reportNo -> true (insertion order preserved)
+let commercialMeta = {};            // reportNo -> {subcontract, atl, batch, roll, color, type, reqGsm, fGsm, reqDia, fDia, dry, qty, cLength, cWidth, cTwisting, remarks}
+let comReportDate = todayDDMMYY();
+
+function todayDDMMYY(){
+  const d = new Date();
+  const p = n=> String(n).padStart(2,'0');
+  return `${p(d.getDate())}-${p(d.getMonth()+1)}-${String(d.getFullYear()).slice(2)}`;
+}
+
+function comMeta(reportNo){
+  if(!commercialMeta[reportNo]) commercialMeta[reportNo] = {subcontract:false, remarks:''};
+  return commercialMeta[reportNo];
+}
+
+// Default value for an editable commercial field: a manual override in
+// commercialMeta wins, otherwise it falls back to the parsed lot data.
+function comCellVal(lot, key){
+  const m = commercialMeta[lot.reportNo];
+  if(m && m[key]!==undefined && m[key]!==null && m[key]!=='') return m[key];
+  switch(key){
+    case 'atl': return lot.orderNo ?? '';
+    case 'batch': return lot.batchNo ?? '';
+    case 'roll': return lot.roll ?? '';
+    case 'color': return lot.colour ?? '';
+    case 'type': return lot.fabType ?? '';
+    case 'reqGsm': return lot.rGSM ?? '';
+    case 'fGsm': return lot.fGSM ?? '';
+    case 'reqDia': return lot.reqDia ?? '';
+    case 'fDia': return lot.finDia ?? '';
+    case 'dry': return lot.drying ?? '';
+    case 'qty': return lot.qty ?? '';
+    case 'cLength': case 'cWidth': case 'cTwisting': return '';
+    case 'remarks': return lot.colU ?? '';
+    default: return '';
+  }
+}
+
+function renderCommercialView(){
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h2 class="page-title">Commercial Report Maker</h2>
+    <p class="page-sub">Tick lots below (newest date first). Fix any cell inline if needed, then Generate PDF — it builds the "Shrinkage Commercial Decision" sheet in the exact printed format.</p>
+    <div class="card">
+      <div class="row">
+        <div><label>Search (Report No / Buyer / Batch)</label><input type="text" id="comSearch" placeholder="Type here..."></div>
+        <div><label>Report Date</label><input type="text" id="comDateInput" value="${comReportDate}"></div>
+        <div style="flex:0;align-self:flex-end;"><span id="comSelCount" style="font-size:13px;color:var(--slate);">0 selected</span></div>
+        <div style="flex:0;align-self:flex-end;"><button class="btn" id="comGenBtn">⬇ Generate PDF</button></div>
+      </div>
+      <div id="comMsg"></div>
+      <div class="com-table-wrap" style="margin-top:12px;" id="comListWrap"></div>
+    </div>
+  `;
+  document.getElementById('comSearch').addEventListener('input', renderComList);
+  document.getElementById('comDateInput').addEventListener('input', (e)=>{ comReportDate = e.target.value; });
+  document.getElementById('comGenBtn').addEventListener('click', generateCommercialPDF);
+  renderComList();
+}
+
+function renderComList(){
+  const q = document.getElementById('comSearch').value.trim().toLowerCase();
+  let list = state.lots;
+  if(q){
+    list = list.filter(l=> (l.reportNo||'').toLowerCase().includes(q) || (l.buyer||'').toLowerCase().includes(q) || String(l.batchNo||'').toLowerCase().includes(q));
+  }
+  // Newest date first (proper date sort, not just array order/reversal).
+  list = list.slice().sort((a,b)=>{
+    const da = a.date||'', db = b.date||'';
+    if(da!==db) return db.localeCompare(da);
+    return String(b.reportNo||'').localeCompare(String(a.reportNo||''));
+  }).slice(0,300);
+
+  document.getElementById('comSelCount').textContent = `${commercialSelected.size} selected`;
+  const rows = list.map(l=>{
+    const fail = (field,val)=> comOutOfSpec(field,val) ? ' fail-cell' : '';
+    return `<tr>
+      <td><input type="checkbox" data-report="${l.reportNo}" ${commercialSelected.has(l.reportNo)?'checked':''}></td>
+      <td>${l.date||''}</td>
+      <td>${l.reportNo}</td>
+      <td class="left" title="${l.buyer||''}">${l.buyer||''}</td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="atl" value="${comCellVal(l,'atl')}"></td>
+      <td>${l.batchNo||''}</td>
+      <td>${l.roll||''}</td>
+      <td>${l.colour||''}</td>
+      <td>${l.fabType||''}</td>
+      <td>${l.rGSM??''}</td>
+      <td>${l.fGSM??''}</td>
+      <td>${l.reqDia??''}</td>
+      <td>${l.finDia??''}</td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="dry" value="${comCellVal(l,'dry')}"></td>
+      <td>${l.qty??''}</td>
+      <td class="${fail('length',l.length)}">${fmtPct(l.length)}</td>
+      <td class="${fail('width',l.width)}">${fmtPct(l.width)}</td>
+      <td class="${fail('twisting',l.twisting)}">${fmtPct(l.twisting)}</td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="cLength" value="${comCellVal(l,'cLength')}"></td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="cWidth" value="${comCellVal(l,'cWidth')}"></td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="cTwisting" value="${comCellVal(l,'cTwisting')}"></td>
+      <td><input type="text" data-report="${l.reportNo}" data-key="remarks" value="${comCellVal(l,'remarks')}"></td>
+      <td><input type="checkbox" class="subc-toggle" data-report="${l.reportNo}" ${comMeta(l.reportNo).subcontract?'checked':''}></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('comListWrap').innerHTML = list.length ? `
+    <table class="com-table">
+      <colgroup>
+        <col style="width:2%"><col style="width:6%"><col style="width:5%"><col style="width:8%">
+        <col style="width:4%"><col style="width:4.5%"><col style="width:4%"><col style="width:4.5%"><col style="width:4%">
+        <col style="width:4%"><col style="width:4%"><col style="width:4%"><col style="width:4%"><col style="width:3.5%"><col style="width:3.5%">
+        <col style="width:4%"><col style="width:4%"><col style="width:4.5%">
+        <col style="width:4%"><col style="width:4%"><col style="width:4.5%"><col style="width:8%"><col style="width:2%">
+      </colgroup>
+      <thead><tr>
+        <th></th><th>Date</th><th>Report No</th><th>Buyer</th><th>ATL</th><th>Batch</th><th>Roll</th><th>Color</th><th>Type</th>
+        <th>Req GSM</th><th>F GSM</th><th>Req Dia</th><th>F Dia</th><th>Dry</th><th>Qty</th>
+        <th>Act. Length</th><th>Act. Width</th><th>Act. Twisting</th>
+        <th>Com. Length</th><th>Com. Width</th><th>Com. Twisting</th><th>Remarks</th><th>Sub/C</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>` : '<p class="page-sub">No lots found.</p>';
+
+  document.getElementById('comListWrap').querySelectorAll('input[type=checkbox]:not(.subc-toggle)').forEach(cb=>{
+    cb.addEventListener('change', ()=>{
+      if(cb.checked) commercialSelected.set(cb.dataset.report, true); else commercialSelected.delete(cb.dataset.report);
+      document.getElementById('comSelCount').textContent = `${commercialSelected.size} selected`;
+    });
+  });
+  document.getElementById('comListWrap').querySelectorAll('.subc-toggle').forEach(cb=>{
+    cb.addEventListener('change', ()=>{ comMeta(cb.dataset.report).subcontract = cb.checked; });
+  });
+  document.getElementById('comListWrap').querySelectorAll('input[type=text]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{ comMeta(inp.dataset.report)[inp.dataset.key] = inp.value; });
+  });
+}
+
+function comOutOfSpec(field, val){
+  const n = parseFloat(val);
+  if(isNaN(n)) return false;
+  return field==='twisting' ? n>5 : (n>5 || n<-5);
+}
+
+// Builds the printed sheet's markup from the ticked lots. Used only at
+// generate time — it is rendered off-screen and never shown inline.
+function buildComTemplateHTML(){
+  const ordered = state.lots.filter(l=>commercialSelected.has(l.reportNo));
+  const direct = ordered.filter(l=>!comMeta(l.reportNo).subcontract);
+  const subc = ordered.filter(l=>comMeta(l.reportNo).subcontract);
+
+  let sl = 0;
+  const rowHtml = (l)=>{
+    sl++;
+    const val = (key)=> comCellVal(l,key);
+    const resultTd = (key, field)=>{
+      const v = val(key);
+      return `<td class="${comOutOfSpec(field,v)?'ct-fail':''}">${v}</td>`;
+    };
+    return `<tr>
+      <td>${sl}</td>
+      <td class="ct-left">${l.buyer||''}</td>
+      <td>${val('atl')}</td>
+      <td>${val('batch')}</td>
+      <td>${val('roll')}</td>
+      <td>${val('color')}</td>
+      <td>${val('type')}</td>
+      <td>${val('reqGsm')}</td>
+      <td>${val('fGsm')}</td>
+      <td>${val('reqDia')}</td>
+      <td>${val('fDia')}</td>
+      <td>${val('dry')}</td>
+      <td>${val('qty')}</td>
+      <td class="${comOutOfSpec('length',l.length)?'ct-fail':''}">${fmtPct(l.length)}</td>
+      <td class="${comOutOfSpec('width',l.width)?'ct-fail':''}">${fmtPct(l.width)}</td>
+      <td class="${comOutOfSpec('twisting',l.twisting)?'ct-fail':''}">${fmtPct(l.twisting)}</td>
+      ${resultTd('cLength','length')}
+      ${resultTd('cWidth','width')}
+      ${resultTd('cTwisting','twisting')}
+      <td class="ct-left">${val('remarks')}</td>
+    </tr>`;
+  };
+
+  const bodyRows = direct.map(rowHtml).join('')
+    + (subc.length ? `<tr><td colspan="20" class="ct-subc-row">Subcontract</td></tr>` + subc.map(rowHtml).join('') : '');
+
+  return `
+    <div id="comTemplate">
+      <div class="ct-head">
+        <img src="${LOGO_SRC}">
+        <div class="ct-titles">
+          <h1>${COMPANY_NAME}</h1>
+          <div class="ct-sub1">(A Concern of Babylon Group)</div>
+          <div class="ct-sub2">171 Tetulzhora, Hemayetpur, Savar, Dhaka</div>
+        </div>
+        <div class="ct-date">Date: ${comReportDate}</div>
+      </div>
+      <div class="ct-title">Shrinkage Commercial Decision</div>
+      <table class="ct-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Sl</th><th rowspan="2">Buyer</th><th rowspan="2">ATL</th><th rowspan="2">Batch</th>
+            <th rowspan="2">Roll</th><th rowspan="2">Color</th><th rowspan="2">Type</th>
+            <th rowspan="2">Req.<br>GSM</th><th rowspan="2">F<br>GSM</th>
+            <th rowspan="2">Req.<br>Dia</th><th rowspan="2">F<br>Dia</th>
+            <th rowspan="2">Dry</th><th rowspan="2">Qty</th>
+            <th colspan="3">Actual Result</th>
+            <th colspan="3">Commercial Result</th>
+            <th rowspan="2">Remarks</th>
+          </tr>
+          <tr><th>Length</th><th>Width</th><th>Twisting</th><th>Length</th><th>Width</th><th>Twisting</th></tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+      <div class="ct-sign">
+        <div>Manager (Finishing)</div>
+        <div>Manager (Quality)</div>
+      </div>
+    </div>`;
+}
+
+// Landscape multi-page export (the commercial sheet is a wide table and can
+// run to many rows, unlike the single-sample portrait lab report).
+async function exportNodeToPDFLandscape(nodeId, filename){
+  const node = document.getElementById(nodeId);
+  const canvas = await html2canvas(node, {scale:2, useCORS:true, backgroundColor:'#ffffff'});
+  const imgData = canvas.toDataURL('image/jpeg', 0.8);
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF('l','mm','a4',{compress:true});
+  const pageW = 297, pageH = 210;
+  const imgW = pageW;
+  const imgH = canvas.height * imgW / canvas.width;
+  let heightLeft = imgH, position = 0;
+  pdf.addImage(imgData,'JPEG',0,position,imgW,Math.min(imgH,pageH));
+  heightLeft -= pageH;
+  while(heightLeft > 0){
+    position = heightLeft - imgH;
+    pdf.addPage();
+    pdf.addImage(imgData,'JPEG',0,position,imgW,imgH);
+    heightLeft -= pageH;
+  }
+  pdf.save(filename);
+}
+
+async function generateCommercialPDF(){
+  const msgEl = document.getElementById('comMsg');
+  if(!commercialSelected.size){ msgEl.innerHTML = `<div class="msg err">Please select at least one lot.</div>`; return; }
+  msgEl.innerHTML = `<div class="msg ok">Generating PDF…</div>`;
+  const holder = document.createElement('div');
+  holder.className = 'com-hidden-gen';
+  holder.innerHTML = buildComTemplateHTML();
+  document.body.appendChild(holder);
+  try{
+    await exportNodeToPDFLandscape('comTemplate', safeFileName(['Commercial report', comReportDate], 'pdf'));
+    msgEl.innerHTML = `<div class="msg ok">✓ PDF downloaded.</div>`;
+  }catch(err){
+    msgEl.innerHTML = `<div class="msg err">Error: ${err.message}</div>`;
+  }finally{
+    holder.remove();
+  }
+}
+
+// ===================== INIT =====================
+async function init(){
+  renderShell();
+  document.getElementById('main').innerHTML = `<div class="card"><p class="page-sub">Loading...</p></div>`;
+  const lots = await loadLotsFromStorage();
+  if(lots) state.lots = lots;
+  state.buyers = await loadBuyerList();
+  renderView();
+  backgroundSyncOnLoad();
+}
+
+// Runs on every app start: the Google Sheet is the default-connected data
+// source, so we always try to pull the latest data in behind the scenes.
+// If there was no cached data at all, the loading/result state is shown;
+// if cached data already rendered, we only re-render on success (and only
+// while the person is on Home) so a live report/search in progress isn't
+// interrupted.
+async function backgroundSyncOnLoad(){
+  const hadData = state.lots.length > 0;
+  const pending = syncFromGoogleSheet(); // starts synchronously — sets state.sheetSyncing before we render below
+  if(!hadData) renderView(); // show the "connecting..." state immediately
+  const result = await pending;
+  if(result.ok){
+    if(!hadData || state.view==='home') renderView();
+  } else if(!hadData){
+    renderView();
+  }
+}
+document.addEventListener('DOMContentLoaded', init);
+
+</script>
+</body>
+</html>
